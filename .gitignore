@@ -11,3 +11,4 @@ sabnzbd/*
 cookies.txt
 downloads/*
 *.session
+__pycache__/
