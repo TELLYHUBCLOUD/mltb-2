@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 import os
+import asyncio
 from os import path as ospath
 from os import walk
 from random import choice
@@ -18,6 +19,8 @@ class Gofile:
         self.api_url = "https://api.gofile.io/"
         self.dluploader = dluploader
         self.token = token
+        # ✅ Cache server response
+        self._cached_server = None
 
     @staticmethod
     async def is_goapi(token):
@@ -40,6 +43,9 @@ class Gofile:
     async def __resp_handler(self, response):
         if (api_resp := response.get("status", "")) == "ok":
             return response["data"]
+        # ✅ Reset cache on error / rate limit
+        if "rateLimit" in api_resp or "error" in api_resp:
+            self._cached_server = None
         raise Exception(
             api_resp.split("-")[1]
             if "error-" in api_resp
@@ -47,9 +53,15 @@ class Gofile:
         )
 
     async def __getServer(self):
+        # ✅ Use cached server if available
+        if self._cached_server:
+            return self._cached_server
         async with ClientSession() as session:
             async with session.get(f"{self.api_url}servers") as resp:
-                return await self.__resp_handler(await resp.json())
+                data = await self.__resp_handler(await resp.json())
+                # ✅ Cache it
+                self._cached_server = data
+                return data
 
     async def __getAccount(self, check_account=False):
         if self.token is None:
@@ -87,15 +99,16 @@ class Gofile:
         folder_ids = {".": folderId}
         for root, _, files in await sync_to_async(walk, path):
             rel_path = ospath.relpath(root, path)
-            parentFolderId = folder_ids.get(ospath.dirname(rel_path), folderId)
-            folder_name = ospath.basename(rel_path)
-            currFolderId = (await self.create_folder(parentFolderId, folder_name))[
-                "id"
-            ]
-            await self.__setOptions(
-                contentId=currFolderId, option="public", value="true"
-            )
-            folder_ids[rel_path] = currFolderId
+            if rel_path == ".":
+                currFolderId = folderId
+            else:
+                parentFolderId = folder_ids.get(ospath.dirname(rel_path), folderId)
+                folder_name = ospath.basename(rel_path)
+                currFolderId = (await self.create_folder(parentFolderId, folder_name))["id"]
+                await self.__setOptions(
+                    contentId=currFolderId, option="public", value="true"
+                )
+                folder_ids[rel_path] = currFolderId
 
             for file in files:
                 file_path = ospath.join(root, file)
@@ -113,7 +126,8 @@ class Gofile:
         expire: str = "",
     ):
         folder_data = await self.create_folder(
-            (await self.__getAccount())["rootFolder"], os.path.splitext(os.path.basename(path))[0]
+            (await self.__getAccount())["rootFolder"],
+            os.path.splitext(os.path.basename(path))[0],
         )
         await self.__setOptions(
             contentId=folder_data["id"], option="public", value="true"
@@ -121,7 +135,10 @@ class Gofile:
         if password and len(password) < 4:
             raise ValueError("Password Length must be greater than 4")
 
-        server = choice((await self.__getServer())["servers"])["name"]
+        # ✅ Cached server + delay
+        servers = (await self.__getServer())["servers"]
+        server = choice(servers)["name"]
+        await asyncio.sleep(0.7)
         req_dict = {}
         if token := self.token or "":
             req_dict["token"] = token
@@ -163,7 +180,10 @@ class Gofile:
         if password and len(password) < 4:
             raise ValueError("Password Length must be greater than 4")
 
-        server = choice((await self.__getServer())["servers"])["name"]
+        # ✅ Cached server + delay
+        servers = (await self.__getServer())["servers"]
+        server = choice(servers)["name"]
+        await asyncio.sleep(0.7)
         req_dict = {}
         if token := self.token or "":
             req_dict["token"] = token
