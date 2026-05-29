@@ -278,6 +278,23 @@ async def load_configurations():
             await create_subprocess_exec("nginx", "-g", "daemon off;")
             LOGGER.info("Nginx server started successfully!")
 
+        # Alist Block
+    if Config.BASE_URL:
+        await makedirs("./data", exist_ok=True)
+        config_path = "./data/config.json"
+        source_path = "./web/config.json"
+        async with aiopen(source_path, "r") as src:
+            config_data = await src.read(
+            )
+            async with aiopen(config_path, "w") as dst:
+                await dst.write(config_data)
+            await create_subprocess_exec("mltb_al", "server", "--no-prefix", stdout=open("alist.txt", "a"), stderr=open("alist.txt", "a"))
+            LOGGER.info("Alist server started successfully!")
+
+    if Config.BASE_URL:
+        await create_subprocess_exec("ttyd", "-p", "9999", "-P", "3", "-t", "fontSize=18", "-t", "titleFixed=Web-Terminal_ttyd", "-t", 'theme={"background": "black"}', "--writable", "bash", stdout=open("ttyd.txt", "a"), stderr=open("ttyd.txt", "a"))
+        LOGGER.info("TTYD Terminal started successfully!")
+
     if Config.BASE_URL:
         await create_subprocess_shell(
             f"gunicorn -k uvicorn.workers.UvicornWorker -w 1 web.wserver:app --bind 0.0.0.0:{Config.BASE_URL_PORT}"
