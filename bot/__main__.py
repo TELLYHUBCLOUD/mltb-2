@@ -62,5 +62,5 @@ add_aria2_callbacks()
 create_help_buttons()
 add_handlers()
 
-LOGGER.info("Bot Started!")
+LOGGER.info(f"Bot Started! DC:{TgClient.bot.session.dc_id}.")
 bot_loop.run_forever()

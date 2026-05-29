@@ -1,3 +1,4 @@
+from time import time
 from aiofiles.os import path as aiopath, listdir, remove
 from asyncio import sleep, gather
 from html import escape
@@ -32,7 +33,7 @@ from ..ext_utils.files_utils import (
     move_and_merge,
 )
 from ..ext_utils.links_utils import is_gdrive_id
-from ..ext_utils.status_utils import get_readable_file_size
+from ..ext_utils.status_utils import get_readable_file_size, get_readable_time
 from ..ext_utils.task_manager import start_from_queued, check_running_tasks
 from ..mirror_leech_utils.gdrive_utils.upload import GoogleDriveUpload
 from ..mirror_leech_utils.rclone_utils.transfer import RcloneTransferHelper
@@ -356,13 +357,14 @@ class TaskListener(TaskConfig):
             and Config.DATABASE_URL
         ):
             await database.rm_complete_task(self.message.link)
-        msg = f"<b>Name: </b><code>{escape(self.name)}</code>\n\n<b>Size: </b>{get_readable_file_size(self.size)}"
+        msg = f"<b>┌ Name: </b><code>{escape(self.name)}</code>\n<b>├ Size: </b>{get_readable_file_size(self.size)}"
+        msg += f"\n<b>├ Elapsed</b>: {get_readable_time(time() - self.message.date.timestamp())}"
         LOGGER.info(f"Task Done: {self.name}")
         if self.is_leech or self.is_buzzheavier:
-            msg += f"\n<b>Total Files: </b>{folders}"
+            msg += f"\n<b>├ Total Files: </b>{folders}"
             if mime_type != 0:
-                msg += f"\n<b>Corrupted Files: </b>{mime_type}"
-            msg += f"\n<b>cc: </b>{self.tag}\n\n"
+                msg += f"\n<b>├ Corrupted Files: </b>{mime_type}"
+            msg += f"\n<b>└ cc: </b>{self.tag}\n\n"
             if not files:
                 await send_message(self.message, msg)
             else:
@@ -376,10 +378,10 @@ class TaskListener(TaskConfig):
                 if fmsg != "":
                     await send_message(self.message, msg + fmsg)
         else:
-            msg += f"\n\n<b>Type: </b>{mime_type}"
+            msg += f"\n<b>├ Type: </b>{mime_type}"
             if mime_type == "Folder":
-                msg += f"\n<b>SubFolders: </b>{folders}"
-                msg += f"\n<b>Files: </b>{files}"
+                msg += f"\n<b>├ SubFolders: </b>{folders}"
+                msg += f"\n<b>├ Files: </b>{files}"
             if (
                 link
                 or rclone_path
@@ -390,7 +392,7 @@ class TaskListener(TaskConfig):
                 if link:
                     buttons.url_button("☁️ Cloud Link", link)
                 else:
-                    msg += f"\n\nPath: <code>{rclone_path}</code>"
+                    msg += f"\n<b>├ Path: </b><code>{rclone_path}</code>"
                 if rclone_path and Config.RCLONE_SERVE_URL and not self.private_link:
                     remote, rpath = rclone_path.split(":", 1)
                     url_path = rutils.quote(f"{rpath}")
@@ -412,9 +414,9 @@ class TaskListener(TaskConfig):
                             buttons.url_button("🌐 View Link", share_urls)
                 button = buttons.build_menu(2)
             else:
-                msg += f"\n\nPath: <code>{rclone_path}</code>"
+                msg += f"\n├ Path: <code>{rclone_path}</code>"
                 button = None
-            msg += f"\n\n<b>cc: </b>{self.tag}"
+            msg += f"\n<b>└ cc: </b>{self.tag}"
             await send_message(self.message, msg, button)
         if self.seed:
             await clean_target(self.up_dir)

@@ -1,4 +1,4 @@
-FROM anasty17/mltb:latest
+FROM rir18/mltb:latest
 
 WORKDIR /app
 RUN chmod 777 /app
