@@ -1,3 +1,7 @@
+import subprocess
+import tempfile
+import urllib.request
+import os
 from cloudscraper import create_scraper
 from hashlib import sha256
 from http.cookiejar import MozillaCookieJar
@@ -388,7 +392,8 @@ def devuploads(url):
         if not randpost:
             raise DirectDownloadLinkException("ERROR: Unable to find xd value")
         data["xd"] = randpost.text.strip()
-        res = session.post(url, data=data)
+        proxy = Config.PROXY_URL
+        res = session.post(url, data=data, proxies={"http": proxy, "https": proxy})
         html = HTML(res.text)
         if not html.xpath("//input[@name='orilink']/@value"):
             raise DirectDownloadLinkException("ERROR: Unable to find Direct Link")
@@ -1417,7 +1422,8 @@ def gofile(url):
     def __fetch_links(session, _id, folderPath=""):
         _url = f"https://api.gofile.io/contents/{_id}?cache=true"
         time_slot = int(time()) // 14400
-        raw = f"{user_agent}::en-US::{token}::{time_slot}::gf2026x"
+        salt = get_latest_gofile_salt()
+        raw = f"{user_agent}::en-US::{token}::{time_slot}::{salt}"
         wt = sha256(raw.encode()).hexdigest()
         headers = {
             "User-Agent": user_agent,
@@ -2236,3 +2242,80 @@ def swisstransfer(link):
         "total_size": total_size,
         "header": "User-Agent:Mozilla/5.0",
     }
+
+def get_latest_gofile_salt():
+    # 1. Fetch wt.obf.js from gofile.io
+    url = "https://gofile.io/dist/js/wt.obf.js"
+    try:
+        req = urllib.request.Request(
+            url, 
+            headers={'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36'}
+        )
+        with urllib.request.urlopen(req) as response:
+            js_code = response.read()
+    except Exception as e:
+        print(f"Failed to fetch: {e}")
+        return "g4f8fd9f12h14g"
+
+    # 2. Add JScript/Node printing block
+    appended_code = b"""
+;
+if (typeof WScript !== "undefined") {
+    WScript.Echo("SALT:" + a0_0x772e(0x1d1, "Y(is"));
+} else if (typeof console !== "undefined") {
+    console.log("SALT:" + a0_0x772e(0x1d1, "Y(is"));
+}
+"""
+    full_js = js_code + appended_code
+
+    # 3. Write to a temporary file
+    temp_dir = tempfile.gettempdir()
+    temp_file_path = os.path.join(temp_dir, "gofile_wt_extractor.js")
+    with open(temp_file_path, "wb") as f:
+        f.write(full_js)
+
+    salt = None
+    try:
+        # 4. Try running with cscript (Windows)
+        if os.name == 'nt':
+            try:
+                result = subprocess.run(
+                    ["cscript", "//Nologo", temp_file_path],
+                    capture_output=True,
+                    text=True,
+                    timeout=5
+                )
+                for line in result.stdout.split("\n"):
+                    if line.startswith("SALT:"):
+                        salt = line.split("SALT:")[1].strip()
+                        break
+            except Exception as e:
+                print(f"cscript failed: {e}")
+
+        # 5. Try running with node (cross-platform fallback)
+        if not salt:
+            try:
+                result = subprocess.run(
+                    ["node", temp_file_path],
+                    capture_output=True,
+                    text=True,
+                    timeout=5
+                )
+                for line in result.stdout.split("\n"):
+                    if line.startswith("SALT:"):
+                        salt = line.split("SALT:")[1].strip()
+                        break
+            except Exception as e:
+                print(f"node failed: {e}")
+
+    finally:
+        # Cleanup
+        try:
+            os.remove(temp_file_path)
+        except Exception:
+            pass
+
+    return salt if salt else "g4f8fd9f12h14g"
+
+# Run it to test!
+print("Dynamic Salt Extracted:", get_latest_gofile_salt())

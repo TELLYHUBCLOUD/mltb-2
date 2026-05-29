@@ -77,6 +77,7 @@ class Config:
     MEGA_EMAIL = ""
     MEGA_PASSWORD = ""
     DDL_SERVERS = {}
+    PROXY_URL = ""
 
     @classmethod
     def _convert(cls, key: str, value):
