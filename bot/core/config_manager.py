@@ -74,6 +74,8 @@ class Config:
     USE_SERVICE_ACCOUNTS = False
     WEB_PINCODE = False
     YT_DLP_OPTIONS = {}
+    MEGA_EMAIL = ""
+    MEGA_PASSWORD = ""
 
     @classmethod
     def _convert(cls, key: str, value):
