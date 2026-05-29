@@ -335,3 +335,11 @@ def add_handlers():
             & CustomFilters.authorized,
         )
     )
+    TgClient.bot.add_handler(
+        MessageHandler(
+            clean_database,
+            filters=command(BotCommands.CleanDBCommand, case_sensitive=True)
+            & CustomFilters.owner,
+        )
+    )
+    TgClient.bot.add_handler(CallbackQueryHandler(clean_database_update, filters=regex("^cdb")))
