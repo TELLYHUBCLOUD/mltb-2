@@ -14,6 +14,7 @@ class BuzzHeavierStatus:
         self._gid = gid
         self._status = status
         self.tool = "buzzheavier"
+        self.engine = "BUZZHEAVIER"
 
     def processed_bytes(self):
         return get_readable_file_size(self._obj.processed_bytes)

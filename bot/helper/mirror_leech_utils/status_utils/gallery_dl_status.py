@@ -3,6 +3,7 @@ from ...ext_utils.status_utils import (
     get_readable_file_size,
     get_readable_time,
 )
+from importlib.metadata import version
 
 
 class GalleryDLStatus:
@@ -11,6 +12,7 @@ class GalleryDLStatus:
         self._gid = gid
         self.listener = listener
         self.tool = "gallery-dl"
+        self.engine = f"gallery-dl v{version("google-api-python-client")}"
 
     def gid(self):
         return self._gid
