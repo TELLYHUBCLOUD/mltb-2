@@ -211,6 +211,7 @@ async def get_readable_message(sid, is_user, page_no=1, status="All", page_step=
             msg += f"\n<b>├ Speed:</b> {task.speed()}"
             msg += f"\n<b>├ ETA:</b> {task.eta()}"
             msg += f"\n<b>├ Elapsed: </b>{get_readable_time(time() - task.listener.message.date.timestamp())}"
+            msg += f"\n<b>├ Engine :</b> {task.engine}"
             if (
                 tstatus == MirrorStatus.STATUS_DOWNLOAD
                 and task.listener.is_torrent
@@ -227,6 +228,7 @@ async def get_readable_message(sid, is_user, page_no=1, status="All", page_step=
             msg += f"\n<b>├ Ratio: </b>{task.ratio()}"
             msg += f"\n<b>├ Time: </b>{task.seeding_time()}"
             msg += f"\n<b>├ Elapsed: </b>{get_readable_time(time() - task.listener.message.date.timestamp())}"
+            msg += f"\n<b>├ Engine :</b> {task.engine}"
         else:
             msg += f"\n<b>└ Size: </b>{task.size()}"
         msg += f"\n<b>└ To Stop 👉 :</b><code>{task.gid()}</code>\n\n"
