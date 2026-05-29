@@ -67,7 +67,7 @@ class Config:
     TORRENT_TIMEOUT = 0
     UPLOAD_PATHS = {}
     UPSTREAM_REPO = ""
-    UPSTREAM_BRANCH = "master"
+    UPSTREAM_BRANCH = "main"
     USENET_SERVERS = []
     USER_SESSION_STRING = ""
     USER_TRANSMISSION = False

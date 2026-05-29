@@ -10,7 +10,8 @@ from logging import (
     getLogger,
     ERROR,
 )
-from os import path, remove, getenv
+from requests import get as rget
+from os import path, remove, getenv, environ
 from pymongo.mongo_client import MongoClient
 from pymongo.server_api import ServerApi
 from subprocess import run as srun
@@ -31,6 +32,18 @@ basicConfig(
     level=INFO,
 )
 
+CONFIG_FILE_URL = environ.get("CONFIG_FILE_URL", '')
+if len(CONFIG_FILE_URL) != 0:
+    try:
+        res = rget(CONFIG_FILE_URL)
+        if res.status_code == 200:
+            log_info('Successfully downloaded config.py')
+            with open("config.py", "wb+") as f:
+                f.write(res.content)
+        else:
+            log_error(f"Failed to download config.py {res.status_code}")
+    except Exception as e:
+        log_error(f"CONFIG_FILE_URL: {e}")
 
 def load_config() -> Dict[str, Any]:
     """Load configuration from config module or environment variables."""
@@ -81,7 +94,7 @@ if DATABASE_URL := config_file.get("DATABASE_URL", "").strip():
 
 UPSTREAM_REPO = config_file.get("UPSTREAM_REPO", "").strip()
 
-UPSTREAM_BRANCH = config_file.get("UPSTREAM_BRANCH", "").strip() or "master"
+UPSTREAM_BRANCH = config_file.get("UPSTREAM_BRANCH", "").strip() or "main"
 
 if UPSTREAM_REPO:
     if path.exists(".git"):

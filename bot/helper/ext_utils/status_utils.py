@@ -152,8 +152,8 @@ def get_progress_bar_string(pct):
     pct = float(pct.strip("%"))
     p = min(max(pct, 0), 100)
     cFull = int(p // 8)
-    p_str = "■" * cFull
-    p_str += "□" * (12 - cFull)
+    p_str = "●" * cFull
+    p_str += "○" * (12 - cFull)
     return f"[{p_str}]"
 
 
@@ -196,7 +196,7 @@ async def get_readable_message(sid, is_user, page_no=1, status="All", page_step=
             and task.listener.progress
         ):
             progress = task.progress()
-            msg += f"\n{get_progress_bar_string(progress)} {progress}"
+            msg += f"\n<b>┌ </b>{get_progress_bar_string(progress)} {progress}"
             if task.listener.subname:
                 subsize = f"/{get_readable_file_size(task.listener.subsize)}"
                 ac = len(task.listener.files_to_proceed)
@@ -204,30 +204,32 @@ async def get_readable_message(sid, is_user, page_no=1, status="All", page_step=
             else:
                 subsize = ""
                 count = ""
-            msg += f"\n<b>Processed:</b> {task.processed_bytes()}{subsize}"
+            msg += f"\n<b>├ Processed:</b> {task.processed_bytes()}{subsize}"
             if count:
-                msg += f"\n<b>Count:</b> {count}"
-            msg += f"\n<b>Size:</b> {task.size()}"
-            msg += f"\n<b>Speed:</b> {task.speed()}"
-            msg += f"\n<b>ETA:</b> {task.eta()}"
+                msg += f"\n<b>├ Count:</b> {count}"
+            msg += f"\n<b>├ Size:</b> {task.size()}"
+            msg += f"\n<b>├ Speed:</b> {task.speed()}"
+            msg += f"\n<b>├ ETA:</b> {task.eta()}"
+            msg += f"\n<b>├ Elapsed: </b>{get_readable_time(time() - task.listener.message.date.timestamp())}"
             if (
                 tstatus == MirrorStatus.STATUS_DOWNLOAD
                 and task.listener.is_torrent
                 or task.listener.is_qbit
             ):
                 try:
-                    msg += f"\n<b>Seeders:</b> {task.seeders_num()} | <b>Leechers:</b> {task.leechers_num()}"
+                    msg += f"\n<b>├ Seeders:</b> {task.seeders_num()}\n<b>├ Leechers:</b> {task.leechers_num()}"
                 except:
                     pass
         elif tstatus == MirrorStatus.STATUS_SEED:
-            msg += f"\n<b>Size: </b>{task.size()}"
-            msg += f"\n<b>Speed: </b>{task.seed_speed()}"
-            msg += f"\n<b>Uploaded: </b>{task.uploaded_bytes()}"
-            msg += f"\n<b>Ratio: </b>{task.ratio()}"
-            msg += f" | <b>Time: </b>{task.seeding_time()}"
+            msg += f"\n<b>├ Size: </b>{task.size()}"
+            msg += f"\n<b>├ Speed: </b>{task.seed_speed()}"
+            msg += f"\n<b>├ Uploaded: </b>{task.uploaded_bytes()}"
+            msg += f"\n<b>├ Ratio: </b>{task.ratio()}"
+            msg += f"\n<b>├ Time: </b>{task.seeding_time()}"
+            msg += f"\n<b>├ Elapsed: </b>{get_readable_time(time() - task.listener.message.date.timestamp())}"
         else:
-            msg += f"\n<b>Size: </b>{task.size()}"
-        msg += f"\n<b>Gid: </b><code>{task.gid()}</code>\n\n"
+            msg += f"\n<b>└ Size: </b>{task.size()}"
+        msg += f"\n<b>└ To Stop 👉 :</b><code>{task.gid()}</code>\n\n"
         task_gids.append((index + start_position, task.gid()))
 
     if len(msg) == 0:

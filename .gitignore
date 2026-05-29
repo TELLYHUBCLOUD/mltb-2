@@ -1,7 +1,5 @@
 mltbenv/*
 config.py
-token.pickle
-rclone.conf
 .netrc
 log.txt
 cfg.zip
@@ -10,7 +8,6 @@ thumbnails/*
 rclone/*
 tokens/*
 sabnzbd/*
-list_drives.txt
 cookies.txt
 downloads/*
 *.session
